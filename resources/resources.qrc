@@ -1,0 +1,24 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/ipsecuritycamera.svg</file>
+        <file>icons/actions/add.svg</file>
+        <file>icons/actions/close.svg</file>
+        <file>icons/actions/fullscreen.svg</file>
+        <file>icons/actions/no-signal.svg</file>
+        <file>icons/actions/pause.svg</file>
+        <file>icons/actions/play.svg</file>
+        <file>icons/actions/record.svg</file>
+        <file>icons/actions/record-stop.svg</file>
+        <file>icons/actions/settings.svg</file>
+        <file>icons/actions/snapshot.svg</file>
+        <file>icons/actions/move.svg</file>
+        <file>icons/actions/ptz-up.svg</file>
+        <file>icons/actions/ptz-down.svg</file>
+        <file>icons/actions/ptz-left.svg</file>
+        <file>icons/actions/ptz-right.svg</file>
+        <file>icons/actions/zoom-in.svg</file>
+        <file>icons/actions/zoom-out.svg</file>
+        <file>icons/actions/quality-hd.svg</file>
+        <file>icons/actions/quality-sd.svg</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#14a394"/>
+  <g transform="translate(-4 10)">
+    <!-- soporte de pared -->
+    <path d="M164 146 L192 176" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+    <rect x="182" y="150" width="28" height="56" rx="10" fill="#ffffff"/>
+    <!-- cámara -->
+    <g transform="rotate(-14 128 120)">
+      <rect x="50" y="94" width="156" height="60" rx="22" fill="#ffffff"/>
+      <circle cx="80" cy="124" r="22" fill="#0f2a33"/>
+      <circle cx="73" cy="117" r="6" fill="#ffffff"/>
+      <circle cx="182" cy="124" r="7" fill="#ef4444"/>
+    </g>
+  </g>
+</svg>
