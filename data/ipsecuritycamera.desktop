@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=IP Security Camera
+Name[es]=Cámara de seguridad IP
+GenericName=IP camera viewer
+GenericName[es]=Visor de cámaras IP
+Comment=View MJPEG and ONVIF/RTSP IP cameras
+Comment[es]=Visualiza cámaras IP MJPEG y ONVIF/RTSP
+Exec=ipsecuritycamera
+Icon=ipsecuritycamera
+Terminal=false
+Categories=AudioVideo;Video;Player;Qt;
+Keywords=camera;cctv;onvif;rtsp;mjpeg;security;
+Keywords[es]=cámara;cctv;onvif;rtsp;mjpeg;seguridad;vigilancia;
+StartupNotify=true
