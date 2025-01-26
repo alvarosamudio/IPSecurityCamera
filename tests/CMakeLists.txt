@@ -17,3 +17,11 @@ add_test(NAME tst_ptzcontroller COMMAND tst_ptzcontroller)
 qt_add_executable(tst_telegramcommand tst_telegramcommand.cpp)
 target_link_libraries(tst_telegramcommand PRIVATE ipcam_core Qt6::Test)
 add_test(NAME tst_telegramcommand COMMAND tst_telegramcommand)
+
+qt_add_executable(tst_motiondetector tst_motiondetector.cpp)
+target_link_libraries(tst_motiondetector PRIVATE ipcam_core Qt6::Test)
+add_test(NAME tst_motiondetector COMMAND tst_motiondetector)
+
+qt_add_executable(tst_resolution tst_resolution.cpp)
+target_link_libraries(tst_resolution PRIVATE ipcam_core Qt6::Test)
+add_test(NAME tst_resolution COMMAND tst_resolution)
