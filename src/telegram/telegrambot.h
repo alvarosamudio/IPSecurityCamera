@@ -40,6 +40,10 @@ public:
     bool isRunning() const { return m_running; }
     QString statusText() const { return m_status; }
     QString botUsername() const { return m_username; }
+    /// Avisa a todas las cuentas vinculadas de un movimiento. filePath puede
+    /// ser una foto, un vídeo (isVideo) o estar vacío (sólo texto).
+    void notifyMotion(const QString &caption, const QString &filePath, bool isVideo);
+
     /// Código que hay que enviar con /vincular para autorizar una cuenta.
     QString pairingCode() const { return m_pairCode; }
 
@@ -77,6 +81,9 @@ private:
     void api(const QString &method, const QJsonObject &params, Callback done = {});
     void sendMessage(qint64 chatId, const QString &text, const QJsonObject &markup = {});
     void sendPhoto(qint64 chatId, const QString &file, const QString &caption);
+    void sendVideo(qint64 chatId, const QString &file, const QString &caption);
+    void sendFile(qint64 chatId, const QString &method, const QString &field,
+                  const QString &mimeType, const QString &file, const QString &caption);
     QUrl methodUrl(const QString &method) const;
     QString sanitize(QString text) const;
     static bool isAuthorized(qint64 userId);

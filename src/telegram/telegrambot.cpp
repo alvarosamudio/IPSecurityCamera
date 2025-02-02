@@ -326,6 +326,8 @@ void TelegramBot::cmdCameras(qint64 chatId)
     for (int i = 0; i < tiles.size(); ++i) {
         const VideoTile *t = tiles.at(i);
         QString line = u"%1. %2 — %3"_s.arg(i + 1).arg(t->config().displayName(), t->statusText());
+        if (!t->resolutionText().isEmpty())
+            line += u"  ("_s + t->resolutionText() + u')';
         if (t->isRecording())
             line += u"  ⏺ "_s + tr("recording");
         if (t->config().hasOnvif())
@@ -493,40 +495,69 @@ void TelegramBot::sendMessage(qint64 chatId, const QString &text, const QJsonObj
     api(u"sendMessage"_s, params);
 }
 
+void TelegramBot::notifyMotion(const QString &caption, const QString &filePath, bool isVideo)
+{
+    if (!m_running)
+        return;
+    const auto users = AppSettings::telegramUsers();
+    for (const AppSettings::TelegramUser &user : users) {
+        if (filePath.isEmpty())
+            sendMessage(user.id, caption);
+        else if (isVideo)
+            sendVideo(user.id, filePath, caption);
+        else
+            sendPhoto(user.id, filePath, caption);
+    }
+}
+
 void TelegramBot::sendPhoto(qint64 chatId, const QString &file, const QString &caption)
 {
+    sendFile(chatId, u"sendPhoto"_s, u"photo"_s, u"image/jpeg"_s, file, caption);
+}
+
+void TelegramBot::sendVideo(qint64 chatId, const QString &file, const QString &caption)
+{
+    sendFile(chatId, u"sendVideo"_s, u"video"_s, u"video/mp4"_s, file, caption);
+}
+
+void TelegramBot::sendFile(qint64 chatId, const QString &method, const QString &field,
+                           const QString &mimeType, const QString &path, const QString &caption)
+{
     auto *multi = new QHttpMultiPart(QHttpMultiPart::FormDataType);
-    auto field = [multi](const QString &name, const QByteArray &value) {
+    auto text = [multi](const QString &name, const QByteArray &value) {
         QHttpPart part;
         part.setHeader(QNetworkRequest::ContentDispositionHeader,
                        u"form-data; name=\"%1\""_s.arg(name));
         part.setBody(value);
         multi->append(part);
     };
-    field(u"chat_id"_s, QByteArray::number(chatId));
-    field(u"caption"_s, caption.toUtf8());
+    text(u"chat_id"_s, QByteArray::number(chatId));
+    text(u"caption"_s, caption.toUtf8());
+    if (field == u"video"_s)
+        text(u"supports_streaming"_s, "true");
 
-    auto *photo = new QFile(file, multi);
-    if (!photo->open(QIODevice::ReadOnly)) {
+    auto *data = new QFile(path, multi);
+    if (!data->open(QIODevice::ReadOnly)) {
         delete multi;
-        sendMessage(chatId, u"%1: %2"_s.arg(caption, tr("Could not read the snapshot")));
+        sendMessage(chatId, u"%1: %2"_s.arg(caption, tr("Could not read the file")));
         return;
     }
     QHttpPart part;
-    part.setHeader(QNetworkRequest::ContentTypeHeader, u"image/jpeg"_s);
+    part.setHeader(QNetworkRequest::ContentTypeHeader, mimeType);
     part.setHeader(QNetworkRequest::ContentDispositionHeader,
-                   u"form-data; name=\"photo\"; filename=\"%1\""_s.arg(QFileInfo(file).fileName()));
-    part.setBodyDevice(photo);
+                   u"form-data; name=\"%1\"; filename=\"%2\""_s
+                       .arg(field, QFileInfo(path).fileName()));
+    part.setBodyDevice(data);
     multi->append(part);
 
-    QNetworkRequest req(methodUrl(u"sendPhoto"_s));
-    req.setTransferTimeout(120000);
+    QNetworkRequest req(methodUrl(method));
+    req.setTransferTimeout(300000); // un clip puede tardar en subir
     QNetworkReply *reply = m_net->post(req, multi);
     multi->setParent(reply);
     connect(reply, &QNetworkReply::finished, this, [this, reply, chatId, caption] {
         reply->deleteLater();
         const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
         if (!root.value(u"ok"_s).toBool())
-            sendMessage(chatId, u"%1: %2"_s.arg(caption, tr("could not send the snapshot")));
+            sendMessage(chatId, u"%1: %2"_s.arg(caption, tr("could not be sent")));
     });
 }

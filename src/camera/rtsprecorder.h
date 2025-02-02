@@ -23,6 +23,13 @@ public:
 
     static bool isAvailable();   ///< ffmpeg instalado
 
+    /// Graba `seconds` segundos del flujo en un MP4 (copiando el vídeo, sin
+    /// recodificar) y avisa al terminar. Es una conexión aparte a la cámara,
+    /// así que no interfiere con lo que se está viendo ni grabando.
+    static void recordClip(const QUrl &source, const QString &filePath, int seconds,
+                           QObject *context,
+                           std::function<void(bool ok, const QString &error)> done);
+
     /// Guarda un fotograma JPEG del flujo RTSP (con ffmpeg, en segundo plano).
     /// done(ok, error) se llama en el hilo de context; nunca si context muere.
     static void grabFrame(const QUrl &source, const QString &filePath, QObject *context,

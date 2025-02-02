@@ -57,6 +57,47 @@ RtspRecorder::~RtspRecorder()
     }
 }
 
+void RtspRecorder::recordClip(const QUrl &source, const QString &filePath, int seconds,
+                              QObject *context,
+                              std::function<void(bool, const QString &)> done)
+{
+    const QString ffmpeg = ffmpegPath();
+    if (ffmpeg.isEmpty()) {
+        done(false, tr("ffmpeg is not installed"));
+        return;
+    }
+    QDir().mkpath(QFileInfo(filePath).absolutePath());
+    auto *process = new QProcess(context);
+    QObject::connect(process, &QProcess::finished, context,
+                     [process, filePath, done](int code, QProcess::ExitStatus status) {
+        process->deleteLater();
+        const bool ok = status == QProcess::NormalExit && code == 0
+                        && QFileInfo(filePath).size() > 0;
+        done(ok, ok ? QString()
+                    : QString::fromLocal8Bit(process->readAllStandardError()).trimmed());
+    });
+    QObject::connect(process, &QProcess::errorOccurred, context,
+                     [process, done](QProcess::ProcessError err) {
+        if (err != QProcess::FailedToStart)
+            return;
+        process->deleteLater();
+        done(false, process->errorString());
+    });
+    // Margen generoso por si la cámara tarda en abrir el flujo.
+    QTimer::singleShot((seconds + 20) * 1000, process, [process] { process->kill(); });
+    process->start(ffmpeg, {
+        u"-hide_banner"_s, u"-nostats"_s, u"-loglevel"_s, u"error"_s,
+        u"-rtsp_transport"_s, u"tcp"_s,
+        u"-fflags"_s, u"+genpts+discardcorrupt"_s,
+        u"-i"_s, source.toString(QUrl::FullyEncoded),
+        u"-t"_s, QString::number(seconds),
+        u"-map"_s, u"0:v:0"_s, u"-an"_s, u"-c:v"_s, u"copy"_s,
+        // faststart: Telegram puede empezar a reproducirlo sin descargarlo entero.
+        u"-movflags"_s, u"+faststart"_s,
+        u"-y"_s, filePath,
+    });
+}
+
 void RtspRecorder::grabFrame(const QUrl &source, const QString &filePath, QObject *context,
                              std::function<void(bool, const QString &)> done)
 {
