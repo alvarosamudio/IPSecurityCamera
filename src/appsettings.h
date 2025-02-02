@@ -19,6 +19,39 @@ QString defaultRecordingsDir();
 bool hardwareDecoding();
 void setHardwareDecoding(bool enabled);
 
+// --- Ventana ---
+/// Al cerrar la ventana, seguir vigilando con el icono de la bandeja.
+bool runInBackground();
+void setRunInBackground(bool enabled);
+/// Arrancar sin ventana, sólo con el icono de la bandeja.
+bool startMinimized();
+void setStartMinimized(bool enabled);
+
+// --- Detección de movimiento ---
+/// Qué merece un aviso cuando algo se mueve.
+enum class MotionAlert {
+    PersonOrAnimal = 0, ///< sólo personas y animales reconocidos
+    PersonOnly = 1,     ///< sólo personas
+    AnyMotion = 2,      ///< cualquier movimiento
+};
+MotionAlert motionAlertMode();
+void setMotionAlertMode(MotionAlert mode);
+/// Segundos mínimos entre dos avisos de la misma cámara.
+int motionAlertIntervalSecs();
+void setMotionAlertIntervalSecs(int secs);
+bool motionTelegramAlert();
+void setMotionTelegramAlert(bool enabled);
+/// Enviar además un clip de vídeo del movimiento.
+bool motionTelegramClip();
+void setMotionTelegramClip(bool enabled);
+int motionClipSeconds();
+void setMotionClipSeconds(int seconds);
+/// Carpeta de los clips de aviso (dentro de la de grabaciones).
+QString alertsDir(bool create = true);
+/// Modelo ONNX para reconocer personas y animales.
+QString visionModelPath();
+void setVisionModelPath(const QString &path);
+
 // --- Bot de Telegram ---
 struct TelegramUser
 {

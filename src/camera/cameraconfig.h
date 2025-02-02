@@ -28,6 +28,8 @@ struct CameraConfig
     /// Cámara montada al revés (imagen girada 180°): sus motores siguen sin
     /// girar, así que izquierda/derecha y arriba/abajo hay que invertirlos.
     bool invertPtz = false;
+    bool motionDetection = false; ///< avisar cuando algo se mueva
+    int motionSensitivity = 50;   ///< 1 (sólo cambios grandes) … 100
 
     bool isValid() const;
     QString displayName() const;   ///< name, o host:port si no hay nombre

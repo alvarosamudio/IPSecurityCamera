@@ -123,6 +123,8 @@ void CameraConfig::save(QSettings &s) const
     s.setValue(u"subStreamUrl"_s, subStreamUrl);
     s.setValue(u"lowQualityInGrid"_s, lowQualityInGrid);
     s.setValue(u"invertPtz"_s, invertPtz);
+    s.setValue(u"motionDetection"_s, motionDetection);
+    s.setValue(u"motionSensitivity"_s, motionSensitivity);
 }
 
 CameraConfig CameraConfig::load(const QSettings &s)
@@ -141,6 +143,8 @@ CameraConfig CameraConfig::load(const QSettings &s)
     c.subStreamUrl = s.value(u"subStreamUrl"_s).toString();
     c.lowQualityInGrid = s.value(u"lowQualityInGrid"_s, true).toBool();
     c.invertPtz = s.value(u"invertPtz"_s, false).toBool();
+    c.motionDetection = s.value(u"motionDetection"_s, false).toBool();
+    c.motionSensitivity = s.value(u"motionSensitivity"_s, 50).toInt();
     return c;
 }
 
