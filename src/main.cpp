@@ -1,3 +1,4 @@
+#include "appsettings.h"
 #include "mainwindow.h"
 #include "widgets/svgicon.h"
 
@@ -6,6 +7,8 @@
 
 #include <QLibraryInfo>
 #include <QLocale>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QSettings>
 #include <QTranslator>
 
@@ -34,6 +37,10 @@ int main(int argc, char *argv[])
     app.setProductIcon(svgIcon(u":/icons/ipsecuritycamera.svg"_s));
     app.setWindowIcon(svgIcon(u":/icons/ipsecuritycamera.svg"_s));
 
+    // Traducciones de DTK (los menús "Tema", "Acerca de" y "Salir" los pone
+    // la propia biblioteca).
+    app.loadTranslator();
+
     // Traducciones embebidas por qt_add_translations en :/i18n
     QTranslator translator;
     if (translator.load(QLocale(), QStringLiteral(APP_ID), u"_"_s, u":/i18n"_s))
@@ -49,13 +56,39 @@ int main(int argc, char *argv[])
     app.setApplicationDescription(
         QObject::tr("Viewer for IP cameras: MJPEG over HTTP and ONVIF/RTSP."));
 
-    // Una sola instancia por usuario.
-    if (!app.setSingleInstance(QStringLiteral(APP_ID)))
-        return 0;
+    // Una sola copia por usuario. Se hace con un socket local propio en vez
+    // de DApplication::setSingleInstance porque su aviso newInstanceStarted
+    // no llega de forma fiable, y aquí hace falta para recuperar la ventana
+    // cuando la app está en segundo plano.
+    const QString instanceKey =
+        QStringLiteral(APP_ID "-") + qEnvironmentVariable("USER", u"user"_s);
+    {
+        QLocalSocket probe;
+        probe.connectToServer(instanceKey);
+        if (probe.waitForConnected(500)) {
+            // Ya hay una copia abierta: se le pide que se muestre y salimos.
+            probe.write("show");
+            probe.waitForBytesWritten(500);
+            return 0;
+        }
+    }
+    // Si la copia anterior se cerró de golpe, el socket queda huérfano.
+    QLocalServer::removeServer(instanceKey);
+    QLocalServer instanceServer;
+    instanceServer.listen(instanceKey);
 
     MainWindow window;
-    window.show();
-    Dtk::Widget::moveToCenter(&window);
+    if (!AppSettings::startMinimized()) {
+        window.show();
+        Dtk::Widget::moveToCenter(&window);
+    }
+    // Si se lanza una segunda copia, se muestra la que ya estaba abierta.
+    QObject::connect(&instanceServer, &QLocalServer::newConnection, &window, [&] {
+        while (QLocalSocket *client = instanceServer.nextPendingConnection()) {
+            client->deleteLater();
+            window.showFromTray();
+        }
+    });
 
     return app.exec();
 }
