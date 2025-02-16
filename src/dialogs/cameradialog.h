@@ -9,6 +9,10 @@
 QT_BEGIN_NAMESPACE
 class QStackedWidget;
 class QListWidget;
+class QTabWidget;
+class QCheckBox;
+class QSlider;
+class QLabel;
 class QLabel;
 QT_END_NAMESPACE
 
@@ -38,6 +42,8 @@ public:
     explicit CameraDialog(QWidget *parent = nullptr);
 
     void setConfig(const CameraConfig &config);
+    /// Abre el diálogo en la pestaña «Buscar (ONVIF)» y lanza la búsqueda.
+    void showDiscoverTab();
     QList<CameraConfig> selectedCameras() const { return m_result; }
 
 private:
@@ -53,6 +59,7 @@ private:
     void accept();
 
     QStackedWidget *m_pages = nullptr;
+    QTabWidget *m_tabs = nullptr;   // DTabWidget es un alias de QTabWidget
 
     // Manual
     Dtk::Widget::DComboBox *m_brand = nullptr;
@@ -63,6 +70,9 @@ private:
     Dtk::Widget::DLineEdit *m_path = nullptr;
     Dtk::Widget::DLineEdit *m_manualOnvifPort = nullptr;
     Dtk::Widget::DLineEdit *m_subStream = nullptr;
+    QCheckBox *m_motion = nullptr;
+    QSlider *m_sensitivity = nullptr;
+    QLabel *m_sensitivityValue = nullptr;
     bool m_lowQualityInGrid = true; ///< se conserva al editar
     bool m_invertPtz = false;       ///< se conserva al editar
     Dtk::Widget::DLineEdit *m_user = nullptr;

@@ -20,5 +20,7 @@
         <file>icons/actions/zoom-out.svg</file>
         <file>icons/actions/quality-hd.svg</file>
         <file>icons/actions/quality-sd.svg</file>
+        <file>icons/actions/search.svg</file>
+        <file>icons/actions/folder.svg</file>
     </qresource>
 </RCC>

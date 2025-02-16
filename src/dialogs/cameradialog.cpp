@@ -14,7 +14,9 @@
 #include <QFormLayout>
 #include <iterator>
 #include <QHBoxLayout>
+#include <QCheckBox>
 #include <QIntValidator>
+#include <QSlider>
 #include <QLabel>
 #include <QAbstractButton>
 #include <QUrl>
@@ -58,6 +60,7 @@ CameraDialog::CameraDialog(QWidget *parent)
     setIcon(svgIcon(u":/icons/ipsecuritycamera.svg"_s));
 
     auto *tabs = new DTabWidget(this);
+    m_tabs = tabs;
     auto *manualPage = new QWidget(tabs);
     auto *discoverPage = new QWidget(tabs);
     buildManualTab(manualPage);
@@ -79,6 +82,13 @@ CameraDialog::CameraDialog(QWidget *parent)
         else
             reject();
     });
+}
+
+void CameraDialog::showDiscoverTab()
+{
+    m_tabs->setCurrentIndex(1);
+    m_tabIndex = 1;
+    startScan(); // una pulsación menos: ya está buscando al abrirse
 }
 
 void CameraDialog::buildManualTab(QWidget *page)
@@ -142,6 +152,33 @@ void CameraDialog::buildManualTab(QWidget *page)
     form->addRow(tr("User:"), m_user);
     form->addRow(tr("Password:"), m_password);
     form->addRow(tr("ONVIF port:"), m_manualOnvifPort);
+
+    // Detección de movimiento: el aviso y lo que se reconoce se configuran
+    // para todas las cámaras en Preferencias.
+    m_motion = new QCheckBox(tr("Detect movement in this camera"), page);
+    form->addRow(QString(), m_motion);
+
+    auto *sensitivityRow = new QHBoxLayout;
+    m_sensitivity = new QSlider(Qt::Horizontal, page);
+    m_sensitivity->setRange(1, 100);
+    m_sensitivity->setValue(50);
+    m_sensitivityValue = new QLabel(page);
+    m_sensitivityValue->setMinimumWidth(96);
+    sensitivityRow->addWidget(m_sensitivity, 1);
+    sensitivityRow->addWidget(m_sensitivityValue);
+    form->addRow(tr("Sensitivity:"), sensitivityRow);
+
+    auto showSensitivity = [this](int v) {
+        m_sensitivityValue->setText(v <= 33   ? tr("%1 · low").arg(v)
+                                    : v <= 66 ? tr("%1 · medium").arg(v)
+                                              : tr("%1 · high").arg(v));
+    };
+    connect(m_sensitivity, &QSlider::valueChanged, this, showSensitivity);
+    showSensitivity(m_sensitivity->value());
+    connect(m_motion, &QCheckBox::toggled, m_sensitivity, &QWidget::setEnabled);
+    connect(m_motion, &QCheckBox::toggled, m_sensitivityValue, &QWidget::setEnabled);
+    m_sensitivity->setEnabled(false);
+    m_sensitivityValue->setEnabled(false);
 
     auto applyDefaults = [this](int) {
         const auto proto = CameraConfig::Protocol(m_protocol->currentData().toInt());
@@ -356,6 +393,8 @@ bool CameraDialog::validateManual()
     c.subStreamUrl = c.isRtsp() ? m_subStream->text().trimmed() : QString();
     c.lowQualityInGrid = m_lowQualityInGrid;
     c.invertPtz = m_invertPtz;
+    c.motionDetection = m_motion->isChecked();
+    c.motionSensitivity = m_sensitivity->value();
     c.autoReconnect = m_autoReconnect;
     m_result = {c};
     return true;
@@ -393,4 +432,6 @@ void CameraDialog::setConfig(const CameraConfig &config)
     m_subStream->setText(config.subStreamUrl);
     m_lowQualityInGrid = config.lowQualityInGrid;
     m_invertPtz = config.invertPtz;
+    m_motion->setChecked(config.motionDetection);
+    m_sensitivity->setValue(config.motionSensitivity);
 }
