@@ -1,6 +1,9 @@
 #include "svgicon.h"
 
+#include <QFile>
+#include <QGuiApplication>
 #include <QIconEngine>
+#include <QPalette>
 #include <QImage>
 #include <QPainter>
 #include <QPixmap>
@@ -13,14 +16,15 @@ namespace {
 class SvgIconEngine final : public QIconEngine
 {
 public:
-    explicit SvgIconEngine(const QString &path)
+    explicit SvgIconEngine(const QString &path, const QColor &color = {})
         : m_path(path)
+        , m_color(color)
     {
     }
 
     void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State) override
     {
-        QSvgRenderer renderer(m_path);
+        QSvgRenderer renderer(svgData());
         if (!renderer.isValid())
             return;
         // Mantiene la proporción del SVG dentro del rectángulo pedido.
@@ -64,12 +68,28 @@ public:
         return size;
     }
 
-    QIconEngine *clone() const override { return new SvgIconEngine(m_path); }
+    QIconEngine *clone() const override { return new SvgIconEngine(m_path, m_color); }
     QString key() const override { return u"ipsecuritycamera-svg"_s; }
     bool isNull() override { return !QSvgRenderer(m_path).isValid(); }
 
 private:
+    /// Contenido del SVG, con el color sustituido si se pidió uno.
+    QByteArray svgData() const
+    {
+        if (!m_cached.isEmpty())
+            return m_cached;
+        QFile file(m_path);
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        m_cached = file.readAll();
+        if (m_color.isValid())
+            m_cached.replace("#ffffff", m_color.name(QColor::HexRgb).toUtf8());
+        return m_cached;
+    }
+
     QString m_path;
+    QColor m_color;
+    mutable QByteArray m_cached;
 };
 
 } // namespace
@@ -77,4 +97,16 @@ private:
 QIcon svgIcon(const QString &resourcePath)
 {
     return QIcon(new SvgIconEngine(resourcePath));
+}
+
+QIcon svgIcon(const QString &resourcePath, const QColor &color)
+{
+    return QIcon(new SvgIconEngine(resourcePath, color));
+}
+
+QColor menuIconColor()
+{
+    // El color del texto del tema: así los iconos se ven igual de bien en
+    // tema claro y en oscuro.
+    return qApp ? qApp->palette().color(QPalette::WindowText) : QColor(Qt::black);
 }

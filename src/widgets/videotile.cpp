@@ -7,6 +7,8 @@
 #include "ptzkeys.h"
 #include "ptzpad.h"
 #include "camera/rtsprecorder.h"
+#include "camera/resolution.h"
+#include "vision/visionservice.h"
 #include "onvif/onvifclient.h"
 
 #include <DDialog>
@@ -63,7 +65,12 @@ void VideoTile::buildUi()
     m_view = new VideoView(this);
     root->addWidget(m_view);
     connect(m_view, &VideoView::stateChanged, this, &VideoTile::onStateChanged);
-    connect(m_view, &VideoView::videoSizeChanged, this, &VideoTile::aspectRatioChanged);
+    connect(m_view, &VideoView::videoSizeChanged, this, [this] {
+        emit aspectRatioChanged();
+        updateTitle();      // ya se sabe la resolución real
+        updateControls();   // y el botón de calidad puede detallarla
+    });
+    connect(m_view, &VideoView::motionChanged, this, &VideoTile::onMotion);
     connect(m_view, &VideoView::recordingChanged, this, [this](bool rec) {
         m_recordBtn->setHighlighted(rec);
         m_recordBtn->setIcon(themed(rec ? u"record-stop"_s : u"record"_s));
@@ -88,7 +95,7 @@ void VideoTile::buildUi()
     topLayout->addWidget(m_editBtn);
     topLayout->addWidget(m_closeBtn);
     connect(m_editBtn, &IconButton::clicked, this, &VideoTile::showSettingsMenu);
-    connect(m_closeBtn, &IconButton::clicked, this, [this] { emit closeRequested(this); });
+    connect(m_closeBtn, &IconButton::clicked, this, &VideoTile::confirmRemove);
 
     // Barra inferior: controles de reproducción + estado
     m_toolbar = new QFrame(m_view);
@@ -139,6 +146,12 @@ void VideoTile::buildUi()
     m_recBadge->adjustSize();
     m_recBadge->hide();
 
+    // Aviso de movimiento, debajo del de grabación.
+    m_motionBadge = new QLabel(m_view);
+    m_motionBadge->setStyleSheet(u"color:white;background:rgba(0,129,255,220);"
+                                 u"border-radius:4px;padding:2px 8px;font-weight:700;"_s);
+    m_motionBadge->hide();
+
     m_closeBtn->hide();   // la ficha "+" no se puede quitar
     setOverlayVisible(false);
 }
@@ -152,11 +165,15 @@ void VideoTile::configure(const CameraConfig &config)
     m_ptzKeys->setCamera(config);
     m_ptzUnsupported = false;
     m_ptzPadOn = false;
+    m_motionActive = false;
+    m_motionWhat.clear();
+    m_lastMotionAlert = QDateTime();
+    updateMotionBadge();
     setCursor(config.isValid() ? Qt::ArrowCursor : Qt::PointingHandCursor);
     m_closeBtn->setVisible(config.isValid());
     m_view->setPlaceholder(themed(config.isValid() ? u"no-signal"_s : u"add"_s),
                            config.isValid() ? tr("No signal") : tr("Add camera"));
-    m_title->setText(config.isValid() ? config.displayName() : tr("Click to add a camera"));
+    updateTitle();
     updateControls();
     if (config.isValid())
         togglePlay(); // empieza a reproducir al configurar
@@ -169,7 +186,13 @@ void VideoTile::showSettingsMenu()
         return;
     }
     Dtk::Widget::DMenu menu(this);
-    QAction *editAct = menu.addAction(tr("Edit camera…"));
+    // En el menú los iconos van del color del tema, no blancos como sobre el vídeo.
+    auto menuIcon = [](const QString &name) {
+        return svgIcon(u":/icons/actions/%1.svg"_s.arg(name), menuIconColor());
+    };
+    QAction *editAct = menu.addAction(menuIcon(u"settings"_s), tr("Edit camera…"));
+    QAction *fullAct = menu.addAction(menuIcon(u"fullscreen"_s), tr("Fullscreen"));
+    fullAct->setEnabled(m_playing);
     menu.addSeparator();
     QAction *timeAct = menu.addAction(tr("Sync camera time"));
     QAction *rebootAct = menu.addAction(tr("Restart camera…"));
@@ -188,9 +211,16 @@ void VideoTile::showSettingsMenu()
         hint->setEnabled(false);
     }
 
+    menu.addSeparator();
+    QAction *removeAct = menu.addAction(menuIcon(u"close"_s), tr("Remove this camera…"));
+
     QAction *chosen = menu.exec(m_editBtn->mapToGlobal(QPoint(0, m_editBtn->height())));
     if (chosen == editAct)
         emit editRequested(this);
+    else if (chosen == fullAct)
+        emit fullScreenRequested(this);
+    else if (chosen == removeAct)
+        confirmRemove();
     else if (chosen == timeAct)
         syncCameraTime();
     else if (chosen == rebootAct)
@@ -216,6 +246,20 @@ OnvifClient *VideoTile::onvif()
         });
     }
     return m_onvif;
+}
+
+void VideoTile::confirmRemove()
+{
+    // Quitar una cámara borra su dirección y su contraseña: mejor preguntar.
+    Dtk::Widget::DDialog confirm(this);
+    confirm.setIcon(svgIcon(u":/icons/ipsecuritycamera.svg"_s));
+    confirm.setTitle(tr("Remove “%1”?").arg(m_config.displayName()));
+    confirm.setMessage(tr("Its address and password will be deleted from the app. "
+                          "Recordings and snapshots are kept."));
+    confirm.addButton(tr("Cancel"));
+    confirm.addButton(tr("Remove"), true, Dtk::Widget::DDialog::ButtonWarning);
+    if (confirm.exec() == 1)
+        emit closeRequested(this);
 }
 
 void VideoTile::syncCameraTime()
@@ -292,8 +336,11 @@ void VideoTile::updateControls()
     m_qualityBtn->setVisible(ready && m_config.hasSubStream());
     const bool low = m_config.lowQualityInGrid;
     m_qualityBtn->setIcon(themed(low ? u"quality-sd"_s : u"quality-hd"_s));
-    m_qualityBtn->setToolTip(low ? tr("Low quality — click for high quality")
-                                 : tr("High quality — click for low quality"));
+    const QString res = resolutionText();
+    const QString detail = res.isEmpty() ? QString() : u" (%1)"_s.arg(res);
+    m_qualityBtn->setToolTip((low ? tr("Low quality — click for high quality")
+                                  : tr("High quality — click for low quality"))
+                             + detail);
 
     const bool ptzAvailable = ready && m_config.hasOnvif() && !m_ptzUnsupported;
     if (!ptzAvailable)
@@ -364,6 +411,108 @@ void VideoTile::captureSnapshot(std::function<void(const QString &, const QStrin
         done(file, {});
     else
         done({}, tr("Could not save the snapshot"));
+}
+
+QString VideoTile::resolutionText() const
+{
+    return resolutionDescription(m_view->videoSize());
+}
+
+void VideoTile::updateTitle()
+{
+    if (!isConfigured()) {
+        m_title->setText(tr("Click to add a camera"));
+        return;
+    }
+    const QString name = resolutionName(m_view->videoSize());
+    m_title->setText(name.isEmpty() ? m_config.displayName()
+                                    : u"%1 · %2"_s.arg(m_config.displayName(), name));
+}
+
+void VideoTile::updateMotionBadge()
+{
+    m_motionBadge->setText(m_motionWhat.isEmpty()
+                               ? tr("● MOTION")
+                               : u"● %1"_s.arg(m_motionWhat.toUpper()));
+    m_motionBadge->adjustSize();
+    m_motionBadge->setVisible(m_motionActive);
+    m_motionBadge->move(m_view->width() - m_motionBadge->width() - 10,
+                        m_recBadge->isVisible() ? 48 + m_recBadge->height() + 6 : 48);
+    m_motionBadge->raise();
+}
+
+void VideoTile::onMotion(bool moving)
+{
+    m_motionActive = moving;
+    if (!moving) {
+        m_motionWhat.clear();
+        updateMotionBadge();
+        return;
+    }
+    updateMotionBadge();
+
+    // Un aviso por cámara cada X segundos: si no, una persona paseando
+    // dispararía decenas de mensajes.
+    const int interval = AppSettings::motionAlertIntervalSecs();
+    if (m_lastMotionAlert.isValid()
+        && m_lastMotionAlert.secsTo(QDateTime::currentDateTime()) < interval)
+        return;
+
+    const auto mode = AppSettings::motionAlertMode();
+    VisionService *vision = VisionService::instance();
+    // Sin modelo cargado se avisa igual: más vale un aviso de más que ninguno.
+    if (mode == AppSettings::MotionAlert::AnyMotion || !vision->isReady()) {
+        raiseMotionAlert({});
+        return;
+    }
+
+    const QImage frame = m_view->snapshot();
+    if (frame.isNull()) {
+        raiseMotionAlert({});
+        return;
+    }
+    const bool queued = vision->analyze(frame, this, [this, mode](const QList<Detection> &found) {
+        QStringList what;
+        for (const Detection &d : found) {
+            if (d.isPerson()
+                || (mode == AppSettings::MotionAlert::PersonOrAnimal && d.isAnimal()))
+                what << d.label;
+        }
+        what.removeDuplicates();
+        if (what.isEmpty())
+            return; // era una sombra, una rama o un coche: no se avisa
+        m_motionWhat = what.join(u", "_s);
+        updateMotionBadge();
+        raiseMotionAlert(m_motionWhat);
+    });
+    if (!queued)
+        return; // el reconocedor estaba ocupado; ya avisará el siguiente
+}
+
+void VideoTile::raiseMotionAlert(const QString &what)
+{
+    m_lastMotionAlert = QDateTime::currentDateTime();
+    emit motionAlert(this, what);
+}
+
+bool VideoTile::canRecordClip() const
+{
+    return m_config.isRtsp() && RtspRecorder::isAvailable();
+}
+
+void VideoTile::captureClip(int seconds,
+                            std::function<void(const QString &, const QString &)> done)
+{
+    if (!canRecordClip()) {
+        done({}, tr("Clips need an RTSP camera and ffmpeg"));
+        return;
+    }
+    const QString stamp = QDateTime::currentDateTime().toString(u"yyyyMMdd-hhmmss"_s);
+    const QString file = u"%1/alerta-%2.mp4"_s.arg(AppSettings::alertsDir(), stamp);
+    RtspRecorder::recordClip(m_config.urlWithCredentials(), file, seconds, this,
+                             [file, done](bool ok, const QString &error) {
+        done(ok ? file : QString(), error);
+    });
 }
 
 bool VideoTile::isRecording() const
@@ -489,5 +638,7 @@ void VideoTile::resizeEvent(QResizeEvent *event)
     m_topBar->setGeometry(0, 0, w, 40);
     m_toolbar->setGeometry(0, m_view->height() - 48, w, 48);
     m_recBadge->move(w - m_recBadge->width() - 10, 48);
+    m_motionBadge->move(w - m_motionBadge->width() - 10,
+                        m_recBadge->isVisible() ? 48 + m_recBadge->height() + 6 : 48);
     placePtzPad();
 }

@@ -90,6 +90,9 @@ void VideoView::play(const CameraConfig &config, bool lowQuality)
     m_lowQuality = lowQuality && config.hasSubStream();
     m_playUrl = m_lowQuality ? config.subUrlWithCredentials() : config.urlWithCredentials();
     m_videoSize = QSize(); // el secundario puede tener otra proporción
+    m_motion.setSensitivity(config.motionSensitivity);
+    m_motion.reset();
+    m_motionClock.restart();
 
     if (m_isRtsp) {
         setStatus(tr("Connecting (RTSP)…"), false, false);
@@ -109,6 +112,9 @@ void VideoView::stop()
     m_rtspRecorder->stop();
     m_mjpeg->stop();
     m_player->stop();
+    if (m_motion.isActive())
+        emit motionChanged(false);
+    m_motion.reset();
     m_player->setSource(QUrl());
     m_image = QImage();
     m_frame = QVideoFrame();
@@ -161,6 +167,7 @@ void VideoView::onMjpegFrame()
         return;
     m_image = frame.image;
     updateVideoSize(m_image.size());
+    checkMotion(m_image);
     update();
 }
 
@@ -194,12 +201,28 @@ void VideoView::onRtspFrame(const QVideoFrame &frame)
         return;
     m_frame = frame;
     updateVideoSize(frame.size());
+    // Convertir el fotograma cuesta, así que sólo cuando toca analizarlo.
+    if (m_config.motionDetection && m_motionClock.isValid()
+        && m_motion.wantsFrame(m_motionClock.elapsed()))
+        checkMotion(frame.toImage());
     if (!m_rtspStreaming) {
         m_rtspStreaming = true;
         setStatus(m_lowQuality ? tr("Streaming (RTSP, low quality)")
                                : tr("Streaming (RTSP)"), true, false);
     }
     update();
+}
+
+void VideoView::checkMotion(const QImage &frame)
+{
+    if (!m_config.motionDetection || !m_playing || frame.isNull())
+        return;
+    if (!m_motionClock.isValid())
+        m_motionClock.start();
+    const bool was = m_motion.isActive();
+    const bool now = m_motion.feed(frame, m_motionClock.elapsed());
+    if (now != was)
+        emit motionChanged(now);
 }
 
 void VideoView::rtspRetryOrFail(const QString &reason)

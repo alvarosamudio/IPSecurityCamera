@@ -2,6 +2,9 @@
 
 #include "camera/cameraconfig.h"
 #include "camera/mjpegstream.h"
+#include "camera/motiondetector.h"
+
+#include <QElapsedTimer>
 
 #include <QIcon>
 #include <QImage>
@@ -50,6 +53,8 @@ signals:
     void stateChanged(const QString &text, bool streaming, bool failed);
     void recordingChanged(bool recording);
     void videoSizeChanged(const QSize &size);
+    /// Empieza o termina el movimiento delante de la cámara.
+    void motionChanged(bool moving);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -61,6 +66,7 @@ private:
     void rtspRetryOrFail(const QString &reason);
     void setStatus(const QString &text, bool streaming, bool failed);
     void updateVideoSize(const QSize &size);
+    void checkMotion(const QImage &frame);
 
     CameraConfig m_config;
     QUrl m_playUrl;           ///< lo que se reproduce (principal o secundario)
@@ -84,4 +90,7 @@ private:
     QString m_placeholderText;
     QString m_statusText;
     QSize m_videoSize;
+
+    MotionDetector m_motion;
+    QElapsedTimer m_motionClock;
 };

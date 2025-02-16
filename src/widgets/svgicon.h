@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QIcon>
 #include <QString>
 
@@ -12,3 +13,10 @@
  * a cualquier escala de pantalla.
  */
 QIcon svgIcon(const QString &resourcePath);
+
+/// Igual, pero pintado en otro color: los iconos del proyecto son blancos
+/// (pensados para ir sobre el vídeo) y en un menú claro no se verían.
+QIcon svgIcon(const QString &resourcePath, const QColor &color);
+
+/// Color de texto del tema actual, para los iconos de los menús.
+QColor menuIconColor();

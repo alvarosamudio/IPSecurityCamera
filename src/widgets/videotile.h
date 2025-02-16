@@ -2,6 +2,7 @@
 
 #include "camera/cameraconfig.h"
 
+#include <QDateTime>
 #include <QFrame>
 
 #include <functional>
@@ -32,6 +33,10 @@ public:
     /// Ancho/alto del vídeo de la cámara (16:9 hasta recibir el primer fotograma).
     double aspectRatio() const;
 
+    /// Resolución del flujo que se está viendo ("Full HD · 2304×1296").
+    /// Vacío hasta que llega el primer fotograma.
+    QString resolutionText() const;
+
     // --- Control externo (p. ej. el bot de Telegram) ---
     bool isPlaying() const { return m_playing; }
     bool isRecording() const;
@@ -45,6 +50,12 @@ public:
     /// durante `ms` milisegundos, respetando "Invertir movimiento".
     void ptzNudge(int key, int ms);
 
+    /// true si se puede grabar un clip (cámara RTSP y ffmpeg instalado).
+    bool canRecordClip() const;
+    /// Graba un clip corto del flujo principal, aparte de lo que se ve.
+    void captureClip(int seconds,
+                     std::function<void(const QString &file, const QString &error)> done);
+
 signals:
     void closeRequested(VideoTile *tile);
     void editRequested(VideoTile *tile);
@@ -53,6 +64,9 @@ signals:
     void fullScreenRequested(VideoTile *tile);
     void statusMessage(const QString &message);
     void aspectRatioChanged();
+    /// Algo se movió y merece aviso. `what` es lo reconocido ("persona",
+    /// "perro"…) o está vacío si sólo se sabe que hubo movimiento.
+    void motionAlert(VideoTile *tile, const QString &what);
 
 protected:
     void enterEvent(QEnterEvent *event) override;
@@ -72,7 +86,12 @@ private:
     void takeSnapshot();
     void toggleRecording();
     void onStateChanged(const QString &text, bool streaming, bool failed);
+    void onMotion(bool moving);
+    void raiseMotionAlert(const QString &what);
+    void updateMotionBadge();
+    void updateTitle();
     void showSettingsMenu();
+    void confirmRemove();
     void setLowQuality(bool low);
     void togglePtzPad();
     void placePtzPad();
@@ -87,6 +106,10 @@ private:
     QLabel *m_title = nullptr;
     QLabel *m_status = nullptr;
     QLabel *m_recBadge = nullptr;
+    QLabel *m_motionBadge = nullptr;
+    bool m_motionActive = false;
+    QString m_motionWhat;
+    QDateTime m_lastMotionAlert;
     IconButton *m_playBtn = nullptr;
     IconButton *m_snapshotBtn = nullptr;
     IconButton *m_recordBtn = nullptr;

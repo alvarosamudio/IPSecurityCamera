@@ -1,5 +1,7 @@
 #include "videogrid.h"
 
+#include <algorithm>
+
 #include "dialogs/cameradialog.h"
 #include "fullscreenview.h"
 #include "videotile.h"
@@ -26,6 +28,7 @@ VideoTile *VideoGrid::createTile()
     auto *tile = new VideoTile(this);
     connect(tile, &VideoTile::editRequested, this, &VideoGrid::editTile);
     connect(tile, &VideoTile::configChanged, this, &VideoGrid::camerasChanged);
+    connect(tile, &VideoTile::motionAlert, this, &VideoGrid::motionAlert);
     connect(tile, &VideoTile::closeRequested, this, &VideoGrid::removeTile);
     connect(tile, &VideoTile::fullScreenRequested, this, &VideoGrid::showFullScreen);
     connect(tile, &VideoTile::statusMessage, this, &VideoGrid::statusMessage);
@@ -47,14 +50,32 @@ void VideoGrid::addCamera(const CameraConfig &config)
 
 void VideoGrid::requestAddCamera()
 {
-    editTile(m_addTile);
+    openCameraDialog(m_addTile, false);
+}
+
+void VideoGrid::requestDiscoverCamera()
+{
+    openCameraDialog(m_addTile, true);
+}
+
+bool VideoGrid::anyRecording() const
+{
+    return std::any_of(m_tiles.cbegin(), m_tiles.cend(),
+                       [](const VideoTile *t) { return t->isRecording(); });
 }
 
 void VideoGrid::editTile(VideoTile *tile)
 {
+    openCameraDialog(tile, false);
+}
+
+void VideoGrid::openCameraDialog(VideoTile *tile, bool discover)
+{
     CameraDialog dialog(this);
     if (tile->isConfigured())
         dialog.setConfig(tile->config());
+    if (discover)
+        dialog.showDiscoverTab();
     if (dialog.exec() != QDialog::Accepted)
         return;
 
