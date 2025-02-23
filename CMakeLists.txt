@@ -32,6 +32,10 @@ option(BUILD_TESTING "Compilar las pruebas unitarias" ON)
 add_library(ipcam_core STATIC
     src/camera/cameraconfig.h
     src/camera/cameraconfig.cpp
+    src/camera/resolution.h
+    src/camera/resolution.cpp
+    src/camera/motiondetector.h
+    src/camera/motiondetector.cpp
     src/camera/mjpegparser.h
     src/camera/mjpegparser.cpp
     src/camera/mjpegstream.h
@@ -46,6 +50,10 @@ add_library(ipcam_core STATIC
     src/onvif/onvifclient.cpp
     src/onvif/ptzcontroller.h
     src/onvif/ptzcontroller.cpp
+    src/vision/objectdetector.h
+    src/vision/objectdetector.cpp
+    src/vision/visionservice.h
+    src/vision/visionservice.cpp
     src/telegram/telegramcommand.h
     src/telegram/telegramcommand.cpp
 )
@@ -55,6 +63,21 @@ target_compile_definitions(ipcam_core PUBLIC
     QT_NO_CAST_FROM_ASCII
     QT_NO_URL_CAST_FROM_STRING
     QT_DISABLE_DEPRECATED_UP_TO=0x060000)
+
+# --- Reconocimiento de personas y animales (opcional) ---
+# Necesita ONNX Runtime (libonnxruntime-dev). Sin él la app compila igual,
+# pero sólo detecta movimiento, sin distinguir qué lo produce.
+find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h
+    PATH_SUFFIXES onnxruntime onnxruntime/core/session)
+find_library(ONNXRUNTIME_LIBRARY NAMES onnxruntime)
+if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIBRARY)
+    target_include_directories(ipcam_core PRIVATE ${ONNXRUNTIME_INCLUDE_DIR})
+    target_link_libraries(ipcam_core PRIVATE ${ONNXRUNTIME_LIBRARY})
+    target_compile_definitions(ipcam_core PRIVATE HAVE_ONNXRUNTIME)
+    message(STATUS "Reconocimiento de objetos: activado (${ONNXRUNTIME_LIBRARY})")
+else()
+    message(STATUS "Reconocimiento de objetos: desactivado, falta libonnxruntime-dev")
+endif()
 
 # --- Aplicación ---
 qt_add_executable(${APP_ID}
@@ -120,6 +143,11 @@ install(FILES data/${APP_ID}.desktop
 install(FILES resources/icons/ipsecuritycamera.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
         RENAME ${APP_ID}.svg)
+# La traducción va incrustada en el ejecutable, pero DTK la busca además
+# aquí y, si no la encuentra, avisa por consola al arrancar.
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${APP_ID}_es.qm
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/${APP_ID}/translations
+        OPTIONAL)
 install(FILES resources/icons/ipsecuritycamera.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
         RENAME ${APP_ID}.png)

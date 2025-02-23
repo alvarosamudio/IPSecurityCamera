@@ -1,0 +1,14 @@
+ipsecuritycamera (1.0.0) unstable; urgency=medium
+
+  * Reescritura con Qt 6, DTK 6 y CMake.
+  * Cámaras MJPEG por HTTP y RTSP (H.264/H.265) con reconexión automática.
+  * ONVIF: búsqueda en la red, dos calidades por cámara, puesta en hora,
+    reinicio y movimiento PTZ con el teclado o la cruceta.
+  * Grabación a MP4 sin recodificar y capturas a resolución completa.
+  * Detección de movimiento con reconocimiento opcional de personas y
+    animales (ONNX Runtime).
+  * Bot de Telegram para capturas, grabación, movimiento y avisos con clip.
+  * Vigilancia en segundo plano con icono en la bandeja.
+  * Interfaz en español.
+
+ -- Alvaro Samudio <alvarosamudio@protonmail.com>  Sat, 22 Feb 2025 20:55:00 -0500

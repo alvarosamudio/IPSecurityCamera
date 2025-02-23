@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+
+# EXTRA_CMAKE_FLAGS permite apuntar a dependencias que no estén en su sitio
+# habitual, por ejemplo unas cabeceras de ONNX Runtime fuera del sistema.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DBUILD_TESTING=ON $(EXTRA_CMAKE_FLAGS)

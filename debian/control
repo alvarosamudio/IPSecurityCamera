@@ -1,0 +1,38 @@
+Source: ipsecuritycamera
+Section: video
+Priority: optional
+Maintainer: Alvaro Samudio <alvarosamudio@protonmail.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.19),
+               qt6-base-dev,
+               qt6-base-dev-tools,
+               qt6-multimedia-dev,
+               qt6-svg-dev,
+               qt6-tools-dev,
+               qt6-l10n-tools,
+               libdtk6core-dev,
+               libdtk6gui-dev,
+               libdtk6widget-dev,
+               libonnxruntime-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/alvarosamudio/IPSecurityCamera
+Rules-Requires-Root: no
+
+Package: ipsecuritycamera
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: ffmpeg
+Suggests: qt6-multimedia-plugins
+Description: Visor de cámaras de seguridad IP para Deepin
+ Muestra varias cámaras a la vez en una rejilla que respeta la proporción
+ real de cada vídeo, con capturas, grabación y pantalla completa.
+ .
+ Admite cámaras MJPEG por HTTP y RTSP (H.264/H.265), encuentra las cámaras
+ ONVIF de la red local y, en las que lo permiten, las mueve (PTZ), las pone
+ en hora y las reinicia.
+ .
+ Detecta movimiento analizando el vídeo y, si hay un modelo ONNX instalado,
+ distingue personas y animales. Puede avisar por Telegram con una foto y un
+ clip de vídeo, y seguir vigilando en segundo plano desde la bandeja.
+ .
+ ffmpeg hace falta para grabar y para los clips de aviso.

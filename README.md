@@ -23,6 +23,9 @@ Muestra varias cámaras a la vez en una rejilla, hace capturas y graba vídeo.
 - **Reiniciar y poner en hora** las cámaras ONVIF desde su ficha.
 - **Mover las cámaras PTZ** con las flechas del teclado (ONVIF).
 - **Bot de Telegram** para ver capturas, grabar y mover las cámaras desde el móvil.
+- **Detección de movimiento** con reconocimiento opcional de **personas y animales**, con aviso y clip de vídeo por Telegram.
+- **Resolución detectada** de cada cámara (SD, HD, Full HD, 2K, 4K, 8K), visible en su ficha.
+- **Vigilancia en segundo plano** con icono en la bandeja del sistema.
 - **Decodificación por hardware o por software**, a elegir en *Preferencias*.
 - **Carpetas configurables** para capturas y grabaciones.
 - Interfaz en **español** (se elige según el idioma del sistema; en otros idiomas sale en inglés).
@@ -59,6 +62,26 @@ Para instalarla en el sistema (ejecutable, entrada de menú e icono):
 ```sh
 sudo cmake --install build
 ```
+
+### Crear un paquete .deb
+
+```sh
+sudo apt install debhelper dpkg-dev fakeroot
+dpkg-buildpackage -us -uc -b
+sudo apt install ../ipsecuritycamera_*_amd64.deb
+```
+
+El paquete declara sus dependencias solo, así que `apt` instala lo que falte.
+Si ONNX Runtime está en una ruta fuera de lo habitual, se le indica con
+`EXTRA_CMAKE_FLAGS`:
+
+```sh
+EXTRA_CMAKE_FLAGS="-DONNXRUNTIME_INCLUDE_DIR=/ruta/a/onnxruntime" \
+  dpkg-buildpackage -us -uc -b
+```
+
+Junto al `.deb` se genera un `-dbgsym` con los símbolos de depuración, que
+solo hace falta para investigar fallos.
 
 Las pruebas unitarias se compilan por defecto y se ejecutan con:
 
@@ -105,6 +128,22 @@ Para comprobar una URL fuera de la app:
 ffprobe -rtsp_transport tcp "rtsp://usuario:contraseña@IP:554/ruta"
 ```
 
+### El menú principal
+
+En la ☰ de la barra de título:
+
+| Acción | Atajo |
+|---|---|
+| *Añadir cámara…* | `Ctrl+N` |
+| *Buscar cámaras (ONVIF)…* — abre el diálogo buscando ya en la red | `Ctrl+F` |
+| *Grabar todas* / *Detener todas las grabaciones* | `Ctrl+R` |
+| *Captura de todas las cámaras* | `Ctrl+P` |
+| *Abrir la carpeta de capturas* y *de grabaciones* | |
+| *Quitar todas las cámaras…* (pregunta antes) | |
+| *Preferencias…* | `Ctrl+,` |
+
+Lo que no tiene sentido sin cámaras aparece desactivado. *Acerca de*, *Tema* y *Salir* los añade DTK.
+
 ### Controles de cada cámara
 
 Pasa el ratón por encima de una cámara para ver los controles:
@@ -117,8 +156,8 @@ Pasa el ratón por encima de una cámara para ver los controles:
 | ⛶ | Pantalla completa (también con doble clic) |
 | SD / HD | Cambiar entre baja y alta calidad (sólo si la cámara tiene las dos) |
 | ✥ | Mostrar la cruceta para mover la cámara: mantén pulsada una flecha para moverla, suéltala para parar; lupas para el zoom (sólo cámaras con puerto ONVIF) |
-| ⚙ | Menú: *Editar cámara…*, *Poner en hora la cámara* y *Reiniciar cámara…* (estas dos necesitan el puerto ONVIF) |
-| ✕ | Quitar la cámara |
+| ⚙ | Menú: *Editar cámara…*, *Pantalla completa*, *Poner en hora la cámara*, *Reiniciar cámara…*, *Invertir movimiento* y *Quitar esta cámara…* |
+| ✕ | Quitar la cámara (pregunta antes) |
 
 #### Alta y baja calidad
 
@@ -153,6 +192,55 @@ Si la cámara tiene configurado su **puerto ONVIF** (se guarda solo al añadirla
 
 Ambas funcionan por ONVIF: si el servicio ONVIF de la cámara está colgado, tampoco responderán y habrá que desenchufarla.
 
+### Vigilar en segundo plano
+
+En el menú → *Preferencias…* puedes marcar **Seguir vigilando en segundo plano al cerrar la ventana**. Con esa opción, al cerrar la ventana la app no termina: sigue grabando, detectando movimiento y atendiendo a Telegram, y deja un icono en la bandeja del sistema.
+
+- **Clic en el icono**: muestra u oculta la ventana.
+- **Menú del icono** (clic derecho): *Mostrar ventana*, *Añadir cámara* y *Salir*.
+- **Arrancar oculta**: segunda casilla, para que al iniciar sesión no aparezca la ventana.
+- Volver a lanzar la app muestra la ventana de la copia que ya está abierta, en lugar de abrir otra.
+
+Sin esa opción (por defecto), cerrar la ventana termina la app como siempre.
+
+> En Deepin, `Alt+F4` no envía un evento de cierre a las aplicaciones DTK: la ventana desaparece pero el programa sigue vivo. Es el comportamiento del escritorio, también sin esta opción. Para cerrar del todo, usa la ✕ de la barra de título o *Salir* en el icono de la bandeja.
+
+### Detección de movimiento
+
+La app analiza los fotogramas que ya recibe, así que funciona aunque la cámara no traiga detección propia. Se activa por cámara en *Editar cámara* → **Detectar movimiento**, con su **sensibilidad** (1 = sólo cambios grandes, 100 = muy sensible).
+
+Cómo funciona, en dos pasos:
+
+1. **Movimiento** (siempre): cada fotograma se reduce a una miniatura en gris y se compara con el anterior. Es muy barato en CPU. Un cambio de luz o el paso a infrarrojos no cuentan como movimiento.
+2. **Reconocimiento** (si hay modelo): sólo cuando hay movimiento se ejecuta un modelo que distingue **personas, animales y vehículos**. Así las sombras, las ramas o la lluvia no generan avisos.
+
+En el menú → *Preferencias…* (`Ctrl+,`), pestaña **Movimiento**, se elige:
+
+| Opción | Para qué sirve |
+|---|---|
+| *Avisar de* | Sólo personas y animales (por defecto), sólo personas, o cualquier movimiento |
+| *Espera entre avisos* | Mínimo entre dos avisos de la misma cámara (60 s por defecto) |
+| *Enviar el aviso a Telegram* | Manda una foto al instante a las cuentas vinculadas |
+| *Adjuntar un clip de vídeo* | Graba y envía además un clip (10 s por defecto) |
+| *Modelo de reconocimiento* | Archivo `.onnx` que distingue personas y animales |
+
+Los clips se guardan en `~/Vídeos/IPSecurityCamera/Alertas/`. La ficha muestra una etiqueta azul (**● MOVIMIENTO** o **● PERSONA**) mientras dura.
+
+#### Reconocer personas y animales
+
+Hace falta **ONNX Runtime** y un modelo:
+
+```sh
+sudo apt install libonnxruntime-dev        # y volver a compilar la app
+mkdir -p ~/.local/share/alvarosamudio/ipsecuritycamera/models
+curl -L -o ~/.local/share/alvarosamudio/ipsecuritycamera/models/yolox_tiny.onnx \
+  https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx
+```
+
+El modelo recomendado es **YOLOX-tiny** (19 MB, licencia Apache-2.0); `yolox_nano.onnx` (3,5 MB) es unas tres veces más rápido y algo menos preciso. La app coge el modelo de esa carpeta, o el que elijas en Preferencias. **Sin ONNX Runtime la app sigue funcionando**, pero avisa de cualquier movimiento sin distinguir qué lo causó.
+
+El reconocimiento se ejecuta en la CPU y en un hilo aparte: unos 100 ms por análisis con YOLOX-tiny, y sólo cuando hay movimiento.
+
 ### Control desde Telegram
 
 La app puede tener su propio bot de Telegram para ver y manejar las cámaras desde el móvil. No necesita servidor ni abrir puertos: la app consulta a Telegram mientras está abierta.
@@ -176,6 +264,7 @@ La app puede tener su propio bot de Telegram para ver y manejar las cámaras des
 |---|---|
 | Capturas | `~/Imágenes/IPSecurityCamera/` por defecto (`~/Pictures/…` según el sistema) |
 | Grabaciones | `~/Vídeos/IPSecurityCamera/` por defecto (`~/Videos/…` según el sistema) |
+| Clips de aviso | `…/IPSecurityCamera/Alertas/` |
 | Configuración y cámaras | `~/.config/alvarosamudio/ipsecuritycamera.conf` |
 
 Las carpetas de capturas y grabaciones se cambian en el menú → *Preferencias…*.
@@ -229,4 +318,13 @@ data/                      Entrada .desktop
 
 ## Estado
 
-- El empaquetado `.deb` (`debian/`) está pendiente.
+Pendiente: publicar el paquete en algún repositorio para poder actualizarlo
+con `apt`.
+
+## Licencia
+
+GPL-3.0 o posterior. El texto completo está en [LICENSE](LICENSE).
+
+Los iconos y el logotipo forman parte del proyecto. El modelo de
+reconocimiento (YOLOX) no se distribuye con la app: se descarga aparte y
+tiene su propia licencia (Apache-2.0).

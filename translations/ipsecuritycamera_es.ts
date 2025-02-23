@@ -123,6 +123,26 @@
         <source>Brand:</source>
         <translation>Marca:</translation>
     </message>
+    <message>
+        <source>Detect movement in this camera</source>
+        <translation>Detectar movimiento en esta cámara</translation>
+    </message>
+    <message>
+        <source>Sensitivity:</source>
+        <translation>Sensibilidad:</translation>
+    </message>
+    <message>
+        <source>%1 · low</source>
+        <translation>%1 · baja</translation>
+    </message>
+    <message>
+        <source>%1 · medium</source>
+        <translation>%1 · media</translation>
+    </message>
+    <message>
+        <source>%1 · high</source>
+        <translation>%1 · alta</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -131,20 +151,112 @@
         <translation>Cámara de seguridad IP</translation>
     </message>
     <message>
-        <source>Add camera</source>
-        <translation>Añadir cámara</translation>
-    </message>
-    <message>
-        <source>Remove all</source>
-        <translation>Quitar todas</translation>
-    </message>
-    <message>
         <source>Preferences…</source>
         <translation>Preferencias…</translation>
     </message>
     <message>
         <source>Telegram: %1 can now control the app</source>
         <translation>Telegram: %1 ya puede controlar la app</translation>
+    </message>
+    <message>
+        <source>%1: movement detected</source>
+        <translation>%1: movimiento detectado</translation>
+    </message>
+    <message>
+        <source>%1: %2 detected</source>
+        <translation>%1: %2 detectada</translation>
+    </message>
+    <message>
+        <source>%1 · clip</source>
+        <translation>%1 · clip</translation>
+    </message>
+    <message>
+        <source>Show window</source>
+        <translation>Mostrar ventana</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Salir</translation>
+    </message>
+    <message>
+        <source>Still watching in the background. Use the tray icon to open it again or to quit.</source>
+        <translation>Sigue vigilando en segundo plano. Usa el icono de la bandeja para volver a abrirla o para salir.</translation>
+    </message>
+    <message>
+        <source>Add camera…</source>
+        <translation>Añadir cámara…</translation>
+    </message>
+    <message>
+        <source>Find cameras (ONVIF)…</source>
+        <translation>Buscar cámaras (ONVIF)…</translation>
+    </message>
+    <message>
+        <source>Record all</source>
+        <translation>Grabar todas</translation>
+    </message>
+    <message>
+        <source>Snapshot of every camera</source>
+        <translation>Captura de todas las cámaras</translation>
+    </message>
+    <message>
+        <source>Open snapshots folder</source>
+        <translation>Abrir la carpeta de capturas</translation>
+    </message>
+    <message>
+        <source>Open recordings folder</source>
+        <translation>Abrir la carpeta de grabaciones</translation>
+    </message>
+    <message>
+        <source>Remove all cameras…</source>
+        <translation>Quitar todas las cámaras…</translation>
+    </message>
+    <message>
+        <source>Stop all recordings</source>
+        <translation>Detener todas las grabaciones</translation>
+    </message>
+    <message>
+        <source>No snapshot could be taken</source>
+        <translation>No se pudo hacer ninguna captura</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n snapshot(s) saved in %1</source>
+        <translation>
+            <numerusform>%n captura guardada en %1</numerusform>
+            <numerusform>%n capturas guardadas en %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Recording %n camera(s)</source>
+        <translation>
+            <numerusform>Grabando %n cámara</numerusform>
+            <numerusform>Grabando %n cámaras</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n recording(s) stopped</source>
+        <translation>
+            <numerusform>%n grabación detenida</numerusform>
+            <numerusform>%n grabaciones detenidas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove all cameras?</source>
+        <translation>¿Quitar todas las cámaras?</translation>
+    </message>
+    <message numerus="yes">
+        <source>The %n camera(s) will disappear from the app, with their addresses and passwords. Recordings and snapshots are kept.</source>
+        <translation>
+            <numerusform>La cámara desaparecerá de la app, con su dirección y su contraseña. Las grabaciones y las capturas se conservan.</numerusform>
+            <numerusform>Las %n cámaras desaparecerán de la app, con sus direcciones y sus contraseñas. Las grabaciones y las capturas se conservan.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Quitar</translation>
     </message>
 </context>
 <context>
@@ -176,6 +288,69 @@
     <message>
         <source>%1 — retrying in %2 s</source>
         <translation>%1 — reintentando en %2 s</translation>
+    </message>
+</context>
+<context>
+    <name>ObjectDetector</name>
+    <message>
+        <source>person</source>
+        <translation>persona</translation>
+    </message>
+    <message>
+        <source>bird</source>
+        <translation>pájaro</translation>
+    </message>
+    <message>
+        <source>cat</source>
+        <translation>gato</translation>
+    </message>
+    <message>
+        <source>dog</source>
+        <translation>perro</translation>
+    </message>
+    <message>
+        <source>horse</source>
+        <translation>caballo</translation>
+    </message>
+    <message>
+        <source>sheep</source>
+        <translation>oveja</translation>
+    </message>
+    <message>
+        <source>cow</source>
+        <translation>vaca</translation>
+    </message>
+    <message>
+        <source>bicycle</source>
+        <translation>bicicleta</translation>
+    </message>
+    <message>
+        <source>car</source>
+        <translation>coche</translation>
+    </message>
+    <message>
+        <source>motorcycle</source>
+        <translation>moto</translation>
+    </message>
+    <message>
+        <source>bus</source>
+        <translation>autobús</translation>
+    </message>
+    <message>
+        <source>truck</source>
+        <translation>camión</translation>
+    </message>
+    <message>
+        <source>Model file not found: %1</source>
+        <translation>No se encontró el archivo del modelo: %1</translation>
+    </message>
+    <message>
+        <source>The model could not be loaded: %1</source>
+        <translation>No se pudo cargar el modelo: %1</translation>
+    </message>
+    <message>
+        <source>This build has no object recognition (ONNX Runtime missing)</source>
+        <translation>Esta compilación no reconoce objetos (falta ONNX Runtime)</translation>
     </message>
 </context>
 <context>
@@ -264,10 +439,6 @@
         <translation>Decodificación de vídeo por hardware</translation>
     </message>
     <message>
-        <source>Turn it off if RTSP cameras show errors or a black image. Applies after restarting the app.</source>
-        <translation>Desactívala si las cámaras RTSP dan errores o se ven en negro. Se aplica al reiniciar la app.</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -332,6 +503,82 @@ Sólo las cuentas vinculadas pueden usarlo.</translation>
     <message>
         <source>To link your Telegram account, send this to @%1:&lt;br&gt;&lt;b&gt;/vincular %2&lt;/b&gt;</source>
         <translation>Para vincular tu cuenta de Telegram, envía esto a @%1:&lt;br&gt;&lt;b&gt;/vincular %2&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Movement</source>
+        <translation>Movimiento</translation>
+    </message>
+    <message>
+        <source>Only people and animals</source>
+        <translation>Sólo personas y animales</translation>
+    </message>
+    <message>
+        <source>Only people</source>
+        <translation>Sólo personas</translation>
+    </message>
+    <message>
+        <source>Anything that moves</source>
+        <translation>Cualquier cosa que se mueva</translation>
+    </message>
+    <message>
+        <source>Warn about:</source>
+        <translation>Avisar de:</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source>Wait between alerts:</source>
+        <translation>Espera entre avisos:</translation>
+    </message>
+    <message>
+        <source>Send the alert to Telegram</source>
+        <translation>Enviar el aviso a Telegram</translation>
+    </message>
+    <message>
+        <source>Attach a video clip of</source>
+        <translation>Adjuntar un clip de vídeo de</translation>
+    </message>
+    <message>
+        <source>Models (*.onnx)</source>
+        <translation>Modelos (*.onnx)</translation>
+    </message>
+    <message>
+        <source>Recognition model:</source>
+        <translation>Modelo de reconocimiento:</translation>
+    </message>
+    <message>
+        <source>Without ONNX Runtime the app warns about any movement, without telling people from animals.</source>
+        <translation>Sin ONNX Runtime la app avisa de cualquier movimiento, sin distinguir personas de animales.</translation>
+    </message>
+    <message>
+        <source>Keep watching in the background when the window is closed</source>
+        <translation>Seguir vigilando en segundo plano al cerrar la ventana</translation>
+    </message>
+    <message>
+        <source>Start hidden, with only the tray icon</source>
+        <translation>Arrancar oculta, sólo con el icono de la bandeja</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>General</translation>
+    </message>
+    <message>
+        <source>Turn it off if RTSP cameras show errors or a black image.
+Applies after restarting the app.</source>
+        <translation>Desactívala si las cámaras RTSP dan errores o se ven en negro.
+Se aplica al reiniciar la app.</translation>
+    </message>
+    <message>
+        <source>This desktop has no tray icons, so the app
+cannot run in the background.</source>
+        <translation>Este escritorio no tiene iconos de bandeja, así que la app
+no puede funcionar en segundo plano.</translation>
+    </message>
+    <message>
+        <source>Movement is detected per camera, in «Edit camera».</source>
+        <translation>El movimiento se activa en cada cámara, en «Editar cámara».</translation>
     </message>
 </context>
 <context>
@@ -566,12 +813,12 @@ Cada toque mueve un poco la cámara. 📷 envía una captura.</translation>
         <translation>Haciendo captura…</translation>
     </message>
     <message>
-        <source>Could not read the snapshot</source>
-        <translation>No se pudo leer la captura</translation>
+        <source>Could not read the file</source>
+        <translation>No se pudo leer el archivo</translation>
     </message>
     <message>
-        <source>could not send the snapshot</source>
-        <translation>no se pudo enviar la captura</translation>
+        <source>could not be sent</source>
+        <translation>no se pudo enviar</translation>
     </message>
 </context>
 <context>
@@ -716,6 +963,26 @@ Cada toque mueve un poco la cámara. 📷 envía una captura.</translation>
         <source>Invert movement (upside-down camera)</source>
         <translation>Invertir movimiento (cámara al revés)</translation>
     </message>
+    <message>
+        <source>● MOTION</source>
+        <translation>● MOVIMIENTO</translation>
+    </message>
+    <message>
+        <source>Clips need an RTSP camera and ffmpeg</source>
+        <translation>Los clips necesitan una cámara RTSP y ffmpeg</translation>
+    </message>
+    <message>
+        <source>Remove this camera…</source>
+        <translation>Quitar esta cámara…</translation>
+    </message>
+    <message>
+        <source>Remove “%1”?</source>
+        <translation>¿Quitar «%1»?</translation>
+    </message>
+    <message>
+        <source>Its address and password will be deleted from the app. Recordings and snapshots are kept.</source>
+        <translation>Se borrarán de la app su dirección y su contraseña. Las grabaciones y las capturas se conservan.</translation>
+    </message>
 </context>
 <context>
     <name>VideoView</name>
@@ -758,6 +1025,29 @@ Cada toque mueve un poco la cámara. 📷 envía una captura.</translation>
     <message>
         <source>Streaming (RTSP, low quality)</source>
         <translation>En directo (RTSP, baja calidad)</translation>
+    </message>
+</context>
+<context>
+    <name>VisionService</name>
+    <message>
+        <source>No model loaded</source>
+        <translation>Ningún modelo cargado</translation>
+    </message>
+    <message>
+        <source>This build has no object recognition (ONNX Runtime missing)</source>
+        <translation>Esta compilación no reconoce objetos (falta ONNX Runtime)</translation>
+    </message>
+    <message>
+        <source>Model ready: %1</source>
+        <translation>Modelo listo: %1</translation>
+    </message>
+    <message>
+        <source>No model: download one and choose it here</source>
+        <translation>Sin modelo: descarga uno y elígelo aquí</translation>
+    </message>
+    <message>
+        <source>Loading model…</source>
+        <translation>Cargando el modelo…</translation>
     </message>
 </context>
 </TS>
