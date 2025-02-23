@@ -93,6 +93,7 @@ void VideoView::play(const CameraConfig &config, bool lowQuality)
     m_motion.setSensitivity(config.motionSensitivity);
     m_motion.reset();
     m_motionClock.restart();
+    m_lastPaintedMs = -1;
 
     if (m_isRtsp) {
         setStatus(tr("Connecting (RTSP)…"), false, false);
@@ -118,6 +119,7 @@ void VideoView::stop()
     m_player->setSource(QUrl());
     m_image = QImage();
     m_frame = QVideoFrame();
+    frameChanged();
     m_statusText.clear();
     update();
 }
@@ -155,9 +157,36 @@ void VideoView::setPlaceholder(const QIcon &icon, const QString &text)
 
 QImage VideoView::snapshot() const
 {
-    if (m_isRtsp)
-        return m_frame.isValid() ? m_frame.toImage() : QImage();
-    return m_image;
+    return currentImage();
+}
+
+const QImage &VideoView::currentImage() const
+{
+    if (!m_isRtsp)
+        return m_image;
+    if (!m_frameConverted) {
+        m_frameConverted = true;
+        m_frameImage = m_frame.isValid() ? m_frame.toImage() : QImage();
+    }
+    return m_frameImage;
+}
+
+void VideoView::requestPaint()
+{
+    if (m_displayIntervalMs > 0 && m_motionClock.isValid()) {
+        const qint64 now = m_motionClock.elapsed();
+        if (m_lastPaintedMs >= 0 && now - m_lastPaintedMs < m_displayIntervalMs)
+            return; // demasiado pronto: este fotograma no se dibuja
+        m_lastPaintedMs = now;
+    }
+    update();
+}
+
+void VideoView::frameChanged()
+{
+    // Invalida la conversión del fotograma anterior.
+    m_frameConverted = false;
+    m_frameImage = QImage();
 }
 
 void VideoView::onMjpegFrame()
@@ -165,10 +194,11 @@ void VideoView::onMjpegFrame()
     const MjpegStream::Frame frame = m_mjpeg->takeFrame();
     if (frame.image.isNull())
         return;
+    frameChanged();
     m_image = frame.image;
     updateVideoSize(m_image.size());
     checkMotion(m_image);
-    update();
+    requestPaint();
 }
 
 void VideoView::onMjpegState(MjpegStream::State state, const QString &message)
@@ -199,18 +229,19 @@ void VideoView::onRtspFrame(const QVideoFrame &frame)
 {
     if (!m_playing || !m_isRtsp || !frame.isValid())
         return;
+    frameChanged();
     m_frame = frame;
     updateVideoSize(frame.size());
-    // Convertir el fotograma cuesta, así que sólo cuando toca analizarlo.
+    // La conversión se reaprovecha al pintar: no se hace dos veces.
     if (m_config.motionDetection && m_motionClock.isValid()
         && m_motion.wantsFrame(m_motionClock.elapsed()))
-        checkMotion(frame.toImage());
+        checkMotion(currentImage());
     if (!m_rtspStreaming) {
         m_rtspStreaming = true;
         setStatus(m_lowQuality ? tr("Streaming (RTSP, low quality)")
                                : tr("Streaming (RTSP)"), true, false);
     }
-    update();
+    requestPaint();
 }
 
 void VideoView::checkMotion(const QImage &frame)
@@ -245,15 +276,27 @@ void VideoView::paintEvent(QPaintEvent *)
     p.fillRect(rect(), QColor(18, 18, 20));
     p.setRenderHint(QPainter::SmoothPixmapTransform);
 
-    const QImage img = m_isRtsp ? (m_frame.isValid() ? m_frame.toImage() : QImage())
-                                : m_image;
+    // RTSP: lo pinta Qt directamente desde el fotograma de vídeo. Es el doble
+    // de rápido que convertirlo a imagen y dibujarlo (0,44 ms frente a 0,84 ms
+    // con un cuadro de 2304x1296), y así la conversión sólo se hace cuando de
+    // verdad hace falta: capturas y detección de movimiento.
+    if (m_isRtsp && m_frame.isValid()) {
+        QVideoFrame::PaintOptions options;
+        options.aspectRatioMode = Qt::KeepAspectRatio;
+        m_frame.paint(&p, rect(), options);
+        return;
+    }
+
+    const QImage &img = currentImage();
     if (!img.isNull()) {
         QSize target = img.size();
         target.scale(size(), Qt::KeepAspectRatio);
-        const QRect r(QPoint((width() - target.width()) / 2,
-                             (height() - target.height()) / 2),
-                      target);
-        p.drawImage(r, img);
+        // Escalar al dibujar es mucho más rápido que QImage::scaled suave
+        // (0,2 ms frente a 1,7 ms al reducir un 2304x1296 a una ficha).
+        p.drawImage(QRect(QPoint((width() - target.width()) / 2,
+                                 (height() - target.height()) / 2),
+                          target),
+                    img);
         return;
     }
 

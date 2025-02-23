@@ -63,6 +63,7 @@ void VideoTile::buildUi()
     root->setContentsMargins(0, 0, 0, 0);
 
     m_view = new VideoView(this);
+    m_view->setDisplayFpsCap(10); // en la rejilla no hace falta más
     root->addWidget(m_view);
     connect(m_view, &VideoView::stateChanged, this, &VideoTile::onStateChanged);
     connect(m_view, &VideoView::videoSizeChanged, this, [this] {

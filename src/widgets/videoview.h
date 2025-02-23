@@ -45,6 +45,12 @@ public:
     /// Icono y texto que se muestran cuando no hay imagen.
     void setPlaceholder(const QIcon &icon, const QString &text = {});
 
+    /// Máximo de fotogramas por segundo que se dibujan. Los sobrantes se
+    /// descartan sin convertirlos, que es lo caro. 0 = sin límite (pantalla
+    /// completa). En la rejilla basta con menos: una ficha pequeña no luce
+    /// la diferencia y se ahorra bastante CPU.
+    void setDisplayFpsCap(int fps) { m_displayIntervalMs = fps > 0 ? 1000 / fps : 0; }
+
     QImage snapshot() const;   ///< fotograma actual para guardar
     QString statusText() const { return m_statusText; }
     QSize videoSize() const { return m_videoSize; }   ///< vacío si aún no hay vídeo
@@ -67,6 +73,12 @@ private:
     void setStatus(const QString &text, bool streaming, bool failed);
     void updateVideoSize(const QSize &size);
     void checkMotion(const QImage &frame);
+    /// Fotograma actual como imagen. La conversión (YUV→RGB de un cuadro de
+    /// varios megapíxeles) es cara, así que se hace una sola vez por
+    /// fotograma y sólo cuando de verdad hace falta.
+    const QImage &currentImage() const;
+    void frameChanged();
+    void requestPaint();
 
     CameraConfig m_config;
     QUrl m_playUrl;           ///< lo que se reproduce (principal o secundario)
@@ -83,13 +95,18 @@ private:
     QVideoSink *m_sink = nullptr;
     QTimer *m_rtspRetry = nullptr;
     RtspRecorder *m_rtspRecorder = nullptr;
-    QVideoFrame m_frame;        ///< se convierte a imagen sólo al pintar
+    QVideoFrame m_frame;
+    mutable QImage m_frameImage;      ///< m_frame ya convertido (caché)
+    mutable bool m_frameConverted = false;
     bool m_rtspStreaming = false;
 
     QIcon m_placeholderIcon;
     QString m_placeholderText;
     QString m_statusText;
     QSize m_videoSize;
+
+    int m_displayIntervalMs = 0;
+    qint64 m_lastPaintedMs = -1;
 
     MotionDetector m_motion;
     QElapsedTimer m_motionClock;

@@ -9,6 +9,8 @@
 #include <QPixmap>
 #include <QSvgRenderer>
 
+#include <memory>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -24,7 +26,7 @@ public:
 
     void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State) override
     {
-        QSvgRenderer renderer(svgData());
+        QSvgRenderer &renderer = sharedRenderer();
         if (!renderer.isValid())
             return;
         // Mantiene la proporción del SVG dentro del rectángulo pedido.
@@ -73,6 +75,15 @@ public:
     bool isNull() override { return !QSvgRenderer(m_path).isValid(); }
 
 private:
+    /// Intérprete del SVG. Analizar el XML en cada repintado era caro y los
+    /// iconos se repintan a cada paso del ratón, así que se guarda.
+    QSvgRenderer &sharedRenderer() const
+    {
+        if (!m_renderer)
+            m_renderer = std::make_unique<QSvgRenderer>(svgData());
+        return *m_renderer;
+    }
+
     /// Contenido del SVG, con el color sustituido si se pidió uno.
     QByteArray svgData() const
     {
@@ -90,6 +101,7 @@ private:
     QString m_path;
     QColor m_color;
     mutable QByteArray m_cached;
+    mutable std::unique_ptr<QSvgRenderer> m_renderer;
 };
 
 } // namespace
