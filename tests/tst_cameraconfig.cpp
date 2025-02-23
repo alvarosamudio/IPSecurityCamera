@@ -61,22 +61,22 @@ private slots:
     void subStreamFromPath()
     {
         // Sólo la ruta: mismo host, puerto y credenciales que el principal.
-        CameraConfig c = CameraConfig::fromUrl(u"rtsp://u:p@192.168.100.8:554/live/ch0"_s);
+        CameraConfig c = CameraConfig::fromUrl(u"rtsp://u:p@192.168.1.20:554/live/ch0"_s);
         c.subStreamUrl = u"/live/ch1"_s;
         QVERIFY(c.hasSubStream());
-        QCOMPARE(c.subUrlWithCredentials(), QUrl(u"rtsp://u:p@192.168.100.8:554/live/ch1"_s));
+        QCOMPARE(c.subUrlWithCredentials(), QUrl(u"rtsp://u:p@192.168.1.20:554/live/ch1"_s));
         // La principal no cambia.
-        QCOMPARE(c.urlWithCredentials(), QUrl(u"rtsp://u:p@192.168.100.8:554/live/ch0"_s));
+        QCOMPARE(c.urlWithCredentials(), QUrl(u"rtsp://u:p@192.168.1.20:554/live/ch0"_s));
     }
 
     void subStreamFullUrl()
     {
         // URL completa (como la da ONVIF, con su consulta).
-        CameraConfig c = CameraConfig::fromUrl(u"rtsp://192.168.100.8:554/live/ch0"_s);
+        CameraConfig c = CameraConfig::fromUrl(u"rtsp://192.168.1.20:554/live/ch0"_s);
         c.user = u"u"_s; c.password = u"p"_s;
-        c.subStreamUrl = u"rtsp://192.168.100.8:554/live/ch1?token=abc"_s;
+        c.subStreamUrl = u"rtsp://192.168.1.20:554/live/ch1?token=abc"_s;
         QCOMPARE(c.subUrlWithCredentials(),
-                 QUrl(u"rtsp://u:p@192.168.100.8:554/live/ch1?token=abc"_s));
+                 QUrl(u"rtsp://u:p@192.168.1.20:554/live/ch1?token=abc"_s));
     }
 
     void noSubStreamForMjpeg()

@@ -70,7 +70,7 @@ private slots:
 
     void sortsProfilesByResolution()
     {
-        // Como la .8: el perfil 1 es 2304x1296 y el 2 es 640x360, pero aquí
+        // Caso real: el perfil 1 es 2304x1296 y el 2 es 640x360, pero aquí
         // vienen al revés para comprobar que se ordenan por resolución.
         const QByteArray xml =
             "<trt:Profiles token=\"low\"><tt:VideoEncoderConfiguration token=\"e2\">"
