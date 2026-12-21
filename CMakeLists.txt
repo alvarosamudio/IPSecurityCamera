@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 
 project(IPSecurityCamera
-    VERSION 1.0.0
+    VERSION 2026.12.21
     DESCRIPTION "Visor de cámaras IP MJPEG para Deepin (Qt6 + DTK6)"
     HOMEPAGE_URL "https://github.com/alvarosamudio/IPSecurityCamera"
     LANGUAGES CXX)

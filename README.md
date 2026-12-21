@@ -1,5 +1,7 @@
 # IPSecurityCamera
 
+[![Build](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/build.yml/badge.svg)](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/build.yml)
+
 Visor de cámaras de seguridad IP para Linux, hecho con **Qt 6** y **DTK 6** (el toolkit de Deepin).
 Muestra varias cámaras a la vez en una rejilla, hace capturas y graba vídeo.
 
@@ -62,6 +64,13 @@ Para instalarla en el sistema (ejecutable, entrada de menú e icono):
 ```sh
 sudo cmake --install build
 ```
+
+### Integración continua
+
+Cada envío a GitHub compila el proyecto, pasa las pruebas y construye el `.deb`
+dentro de un contenedor de **Deepin 25**, que es donde se usa la app. Las
+peticiones de cambios pasan además por `cppcheck`. El paquete queda disponible
+como artefacto de la ejecución.
 
 ### Crear un paquete .deb
 

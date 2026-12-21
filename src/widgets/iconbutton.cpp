@@ -15,7 +15,9 @@ IconButton::IconButton(const QIcon &icon, const QString &toolTip, QWidget *paren
     setAccessibleName(toolTip);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::NoFocus);
-    setFixedSize(sizeHint());
+    // Tamaño fijo directo: llamar aquí a sizeHint(), que es virtual, no
+    // usaría la versión de una posible clase derivada.
+    setFixedSize(kSize, kSize);
 }
 
 void IconButton::setHighlighted(bool on, const QColor &color)

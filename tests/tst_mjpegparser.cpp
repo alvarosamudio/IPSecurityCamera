@@ -56,8 +56,9 @@ private slots:
         QList<QByteArray> frames;
         for (qsizetype i = 0; i < stream.size(); i += 7)
             frames += p.feed(stream.mid(i, 7));
-        QCOMPARE(frames.size(), 2);
-        QCOMPARE(frames.at(1), a);
+        // Comparar la lista entera en vez de un índice suelto: comprueba de
+        // paso que los dos fotogramas salieron completos e iguales.
+        QCOMPARE(frames, QList<QByteArray>({a, a}));
     }
 
     void garbageIsBounded()
