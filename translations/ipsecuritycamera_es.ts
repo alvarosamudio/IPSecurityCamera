@@ -639,12 +639,12 @@ no puede funcionar en segundo plano.</translation>
     <message>
         <source>Viewer for IP security cameras.
 
-Shows several cameras at once, records and takes snapshots. Works with MJPEG over HTTP and with RTSP (H.264/H.265); finds ONVIF cameras on the local network, moves the ones with PTZ and warns about movement, telling people and animals apart when a recognition model is installed.
+Several cameras at once, with recording and snapshots. MJPEG over HTTP and RTSP (H.264/H.265), ONVIF discovery, PTZ control and motion alerts that tell people from animals.
 
 Built with Qt and DTK. Recording and snapshots use ffmpeg.</source>
         <translation>Visor de cámaras de seguridad IP.
 
-Muestra varias cámaras a la vez, graba y hace capturas. Admite MJPEG por HTTP y RTSP (H.264/H.265); encuentra las cámaras ONVIF de la red local, mueve las que tienen PTZ y avisa del movimiento, distinguiendo personas de animales si hay un modelo de reconocimiento instalado.
+Varias cámaras a la vez, con grabación y capturas. MJPEG por HTTP y RTSP (H.264/H.265), búsqueda ONVIF, control PTZ y avisos de movimiento que distinguen personas de animales.
 
 Hecho con Qt y DTK. La grabación y las capturas usan ffmpeg.</translation>
     </message>

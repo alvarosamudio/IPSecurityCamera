@@ -54,13 +54,14 @@ int main(int argc, char *argv[])
     // --- Diálogo "Acerca de" (lo monta DTK con estos datos) ---
     app.setProductName(QObject::tr("IP Security Camera"));
     app.setApplicationDisplayName(QObject::tr("IP Security Camera"));
+    // El texto no puede ser mucho más largo: el diálogo de DTK lo recorta.
     app.setApplicationDescription(QObject::tr(
         "Viewer for IP security cameras.\n\n"
-        "Shows several cameras at once, records and takes snapshots. Works with "
-        "MJPEG over HTTP and with RTSP (H.264/H.265); finds ONVIF cameras on the "
-        "local network, moves the ones with PTZ and warns about movement, telling "
-        "people and animals apart when a recognition model is installed.\n\n"
+        "Several cameras at once, with recording and snapshots. MJPEG over HTTP "
+        "and RTSP (H.264/H.265), ONVIF discovery, PTZ control and motion alerts "
+        "that tell people from animals.\n\n"
         "Built with Qt and DTK. Recording and snapshots use ffmpeg."));
+    // DTK la muestra en su propio apartado del diálogo.
     app.setApplicationLicense(u"GPL-3.0-or-later"_s);
     // Sin esto DTK ofrece su propia página de agradecimientos, ajena a la app.
     app.setApplicationAcknowledgementVisible(false);
