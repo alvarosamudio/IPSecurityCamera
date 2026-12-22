@@ -51,10 +51,19 @@ int main(int argc, char *argv[])
                           QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
         app.installTranslator(&qtTranslator);
 
+    // --- Diálogo "Acerca de" (lo monta DTK con estos datos) ---
     app.setProductName(QObject::tr("IP Security Camera"));
     app.setApplicationDisplayName(QObject::tr("IP Security Camera"));
-    app.setApplicationDescription(
-        QObject::tr("Viewer for IP cameras: MJPEG over HTTP and ONVIF/RTSP."));
+    app.setApplicationDescription(QObject::tr(
+        "Viewer for IP security cameras.\n\n"
+        "Shows several cameras at once, records and takes snapshots. Works with "
+        "MJPEG over HTTP and with RTSP (H.264/H.265); finds ONVIF cameras on the "
+        "local network, moves the ones with PTZ and warns about movement, telling "
+        "people and animals apart when a recognition model is installed.\n\n"
+        "Built with Qt and DTK. Recording and snapshots use ffmpeg."));
+    app.setApplicationLicense(u"GPL-3.0-or-later"_s);
+    // Sin esto DTK ofrece su propia página de agradecimientos, ajena a la app.
+    app.setApplicationAcknowledgementVisible(false);
 
     // Una sola copia por usuario. Se hace con un socket local propio en vez
     // de DApplication::setSingleInstance porque su aviso newInstanceStarted

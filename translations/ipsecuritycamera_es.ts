@@ -637,8 +637,16 @@ no puede funcionar en segundo plano.</translation>
         <translation>Cámara de seguridad IP</translation>
     </message>
     <message>
-        <source>Viewer for IP cameras: MJPEG over HTTP and ONVIF/RTSP.</source>
-        <translation>Visor de cámaras IP: MJPEG por HTTP y ONVIF/RTSP.</translation>
+        <source>Viewer for IP security cameras.
+
+Shows several cameras at once, records and takes snapshots. Works with MJPEG over HTTP and with RTSP (H.264/H.265); finds ONVIF cameras on the local network, moves the ones with PTZ and warns about movement, telling people and animals apart when a recognition model is installed.
+
+Built with Qt and DTK. Recording and snapshots use ffmpeg.</source>
+        <translation>Visor de cámaras de seguridad IP.
+
+Muestra varias cámaras a la vez, graba y hace capturas. Admite MJPEG por HTTP y RTSP (H.264/H.265); encuentra las cámaras ONVIF de la red local, mueve las que tienen PTZ y avisa del movimiento, distinguiendo personas de animales si hay un modelo de reconocimiento instalado.
+
+Hecho con Qt y DTK. La grabación y las capturas usan ffmpeg.</translation>
     </message>
 </context>
 <context>

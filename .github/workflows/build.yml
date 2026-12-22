@@ -15,7 +15,7 @@ concurrency:
 env:
   # Mismas dependencias que documenta el README.
   BUILD_DEPS: >-
-    cmake ninja-build g++
+    cmake g++
     qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev qt6-svg-dev
     qt6-tools-dev qt6-l10n-tools
     libdtk6core-dev libdtk6gui-dev libdtk6widget-dev
@@ -36,10 +36,12 @@ jobs:
           apt-get install --yes --no-install-recommends ${{ env.BUILD_DEPS }}
 
       - name: Configurar
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        # Sin Ninja a propósito: dentro del contenedor vuelve a lanzar CMake en
+        # bucle ("build.ninja still dirty"). Con make no pasa.
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Compilar
-        run: cmake --build build
+        run: cmake --build build --parallel
 
       - name: Pruebas
         # Sin pantalla en el contenedor: las pruebas corren fuera de ella.

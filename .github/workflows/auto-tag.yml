@@ -1,0 +1,47 @@
+name: Auto tag
+
+# Al subir a master una versión nueva en debian/changelog, se etiqueta sola y
+# se publica una versión con el .deb adjunto.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - debian/changelog
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Etiquetar la versión del changelog
+    runs-on: ubuntu-latest
+    container:
+      image: linuxdeepin/deepin:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preparar
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends dpkg-dev git
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Leer la versión
+        id: v
+        run: echo "version=$(dpkg-parsechangelog -S Version)" >> "$GITHUB_OUTPUT"
+
+      - name: Crear la etiqueta si no existe
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if git rev-parse "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "La etiqueta $VERSION ya existe; no hay nada que hacer."
+            exit 0
+          fi
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Versión $VERSION"
+          git push origin "refs/tags/$VERSION"
