@@ -1,6 +1,8 @@
 # IPSecurityCamera
 
-[![Build](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/build.yml/badge.svg)](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/build.yml)
+[![CI](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/ci.yml/badge.svg)](https://github.com/alvarosamudio/IPSecurityCamera/actions/workflows/ci.yml)
+[![Última versión](https://img.shields.io/github/v/release/alvarosamudio/IPSecurityCamera?label=versi%C3%B3n)](https://github.com/alvarosamudio/IPSecurityCamera/releases/latest)
+[![Licencia](https://img.shields.io/github/license/alvarosamudio/IPSecurityCamera?label=licencia)](LICENSE)
 
 Visor de cámaras de seguridad IP para Linux, hecho con **Qt 6** y **DTK 6** (el toolkit de Deepin).
 Muestra varias cámaras a la vez en una rejilla, hace capturas y graba vídeo.
