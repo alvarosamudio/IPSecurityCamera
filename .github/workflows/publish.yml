@@ -1,0 +1,114 @@
+name: Publicar versión
+
+# Para sacar una versión basta con añadir una entrada a debian/changelog: al
+# subirla a master se etiqueta y se publica con los .deb adjuntos.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: ¿Hay versión nueva?
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Leer la versión del changelog
+        id: v
+        run: |
+          # "ipsecuritycamera (2026.12.21) unstable; ..." -> 2026.12.21
+          full=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' debian/changelog)
+          version=${full#*:}        # sin epoch
+          version=${version%-*}     # sin revisión de Debian
+          if git rev-parse -q --verify "refs/tags/${version}" >/dev/null; then
+            # Ya existe: sólo se rehace si se lanza a mano.
+            [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && release=true || release=false
+          else
+            release=true
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "release=${release}" >> "$GITHUB_OUTPUT"
+          echo "Versión ${version} · publicar: ${release}"
+
+  build:
+    name: Paquete ${{ matrix.arch }}
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    # arm64 es un extra: allí no hay ONNX Runtime y DTK va más atrasado, así
+    # que si falla se publica igual con amd64.
+    continue-on-error: ${{ matrix.arch != 'amd64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            base_image: linuxdeepin/deepin:latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            base_image: linuxdeepin/deepin:beige-25-arm64-v1.5.0
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Compilar el paquete
+        run: |
+          mkdir -p dist
+          docker buildx build \
+            --build-arg BASE_IMAGE=${{ matrix.base_image }} \
+            --output type=local,dest=dist \
+            --cache-from type=gha,scope=${{ matrix.arch }} \
+            --cache-to type=gha,mode=max,scope=${{ matrix.arch }} \
+            -f .github/workflows/Dockerfile .
+          ls dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.arch }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  release:
+    name: Publicar
+    needs: [check, build]
+    # Sale adelante aunque arm64 falle, siempre que haya paquetes.
+    if: always() && needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: deb-*
+          path: debs
+          merge-multiple: true
+
+      - name: Notas a partir del changelog
+        run: |
+          ls debs/*.deb >/dev/null
+          awk 'NR==1{next} /^ -- /{exit} {print}' debian/changelog | sed 's/^  //' > notes.md
+          cat notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.check.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.check.outputs.version }}
+          body_path: notes.md
+          files: debs/*.deb
+          fail_on_unmatched_files: true

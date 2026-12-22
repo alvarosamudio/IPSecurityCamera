@@ -13,7 +13,7 @@ Build-Depends: debhelper-compat (= 13),
                libdtk6core-dev,
                libdtk6gui-dev,
                libdtk6widget-dev,
-               libonnxruntime-dev
+               libonnxruntime-dev [amd64]
 Standards-Version: 4.6.2
 Homepage: https://github.com/alvarosamudio/IPSecurityCamera
 Rules-Requires-Root: no

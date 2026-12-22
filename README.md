@@ -67,10 +67,20 @@ sudo cmake --install build
 
 ### Integración continua
 
-Cada envío a GitHub compila el proyecto, pasa las pruebas y construye el `.deb`
-dentro de un contenedor de **Deepin 25**, que es donde se usa la app. Las
-peticiones de cambios pasan además por `cppcheck`. El paquete queda disponible
-como artefacto de la ejecución.
+Cada envío a GitHub construye el `.deb` dentro de un contenedor de **Deepin 25**
+con `.github/workflows/Dockerfile`, que instala las dependencias leyéndolas de
+`debian/control` (así no hay dos listas que mantener) y, de paso, pasa las
+pruebas: `debian/rules` compila con `BUILD_TESTING=ON` y debhelper ejecuta
+`ctest`. El paquete queda descargable como artefacto, y las peticiones de
+cambios pasan además por `cppcheck`.
+
+**Para publicar una versión basta con añadir una entrada a `debian/changelog`.**
+Al subirla a `master`, el flujo `publish.yml` comprueba si esa versión ya está
+etiquetada y, si no, compila los paquetes, crea la etiqueta y publica la
+versión en GitHub con los `.deb` adjuntos y las notas de esa misma entrada.
+Se construye para amd64 y, como extra, para arm64: allí no hay ONNX Runtime,
+así que ese paquete sale sin reconocimiento de personas y animales y, si
+fallara, la publicación sigue adelante igualmente.
 
 ### Crear un paquete .deb
 
